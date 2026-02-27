@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+  <title>My Training + Meals</title>
+
+  <meta name="theme-color" content="#0f0f0f">
+  <link rel="manifest" href="manifest.webmanifest">
+  <style>
+    *{box-sizing:border-box}
+    :root{
+      --bg:#0f0f0f; --panel:#1b1b1b; --panel2:#151515; --muted:#bdbdbd;
+      --line:#2a2a2a; --pill:#262626; --green:#00c853; --danger:#ff5252;
+    }
+    body{
+      margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:#fff;
+      min-height:100vh;
+    }
+
+    /* Desktop layout */
+    .app{display:flex;min-height:100vh}
+    .sidebar{
+      width:240px;background:#161616;padding:14px;position:sticky;top:0;height:100vh;
+    }
+    .brand{font-weight:900;font-size:18px;padding:10px 10px 14px}
+    .tab{
+      width:100%;padding:12px 10px;border:none;border-radius:12px;background:transparent;color:#fff;
+      text-align:left;font-size:15px;cursor:pointer;margin:6px 0
+    }
+    .tab:hover{background:#242424}
+    .tab.active{background:var(--green);color:#0b0b0b;font-weight:900}
+    .content{flex:1;padding:18px 18px 90px;max-width:1100px;margin:0 auto;width:100%}
+
+    .card{background:var(--panel);border-radius:16px;padding:16px;box-shadow:0 8px 24px rgba(0,0,0,.25);margin:12px 0}
+    .title{margin:0 0 10px 0;font-size:22px}
+    .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+    .divider{height:1px;background:var(--line);margin:10px 0}
+    .muted{color:var(--muted)}
+    .small{font-size:13px}
+    .pill{display:inline-block;background:var(--pill);border-radius:999px;padding:6px 10px;font-size:12px;color:#ddd}
+
+    /* Bigger tap targets on mobile too */
+    .btn{border:none;border-radius:12px;padding:12px 14px;cursor:pointer;font-weight:900;font-size:14px}
+    .btn.primary{background:var(--green);color:#0b0b0b}
+    .btn.secondary{background:#2b2b2b;color:#fff}
+    .btn.danger{background:var(--danger);color:#0b0b0b}
+    .btn:disabled{opacity:.55;cursor:not-allowed}
+
+    input[type="number"], select, textarea{
+      background:#0f0f0f;color:#fff;border:1px solid #2b2b2b;border-radius:12px;padding:12px 12px;
+      outline:none;font-size:14px
+    }
+    textarea{width:100%;min-height:110px;resize:vertical}
+
+    .setline{
+      display:flex;align-items:center;justify-content:space-between;gap:10px;
+      padding:12px 12px;background:#101010;border-radius:12px;border:1px solid #252525
+    }
+    .setleft{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+    .setleft span{white-space:nowrap}
+    input[type="checkbox"]{transform:scale(1.25); accent-color: var(--green);}
+
+    .timerBox{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .timeBig{font-size:30px;font-weight:900;letter-spacing:1px}
+
+    .exercise{padding:14px;border-radius:14px;background:#141414;margin-top:12px}
+    .exerciseHead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .exerciseHeadLeft{min-width:240px;flex:1}
+    .selectWrap{min-width:240px}
+    .selectWrap label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+
+    .totalsGrid{display:grid;grid-template-columns:1fr;gap:10px}
+    @media (min-width:900px){ .totalsGrid{grid-template-columns:1fr 1fr} }
+
+    /* Mobile: hide sidebar, show bottom nav */
+    .bottomNav{
+      position:fixed;left:0;right:0;bottom:0;
+      height:74px;padding:10px 10px calc(10px + env(safe-area-inset-bottom));
+      background:rgba(22,22,22,.95);
+      border-top:1px solid #2a2a2a;
+      display:none;
+      gap:10px;
+    }
+    .navBtn{
+      flex:1;border:none;border-radius:14px;background:#242424;color:#fff;
+      font-weight:900;padding:12px 10px;font-size:14px
+    }
+    .navBtn.active{background:var(--green);color:#0b0b0b}
+
+    @media (max-width: 760px){
+      .app{display:block}
+      .sidebar{display:none}
+      .content{padding:14px 14px 96px}
+      .title{font-size:20px}
+      .bottomNav{display:flex}
+      .setline{flex-direction:column;align-items:stretch}
+      .setleft span{white-space:normal}
+      .setline .row{justify-content:space-between}
+      select{width:100%}
+    }
+
+    /* small install tip */
+    .toast{
+      position:fixed;left:12px;right:12px;bottom:90px;
+      background:#141414;border:1px solid #2a2a2a;border-radius:14px;padding:12px;
+      display:none;gap:10px;align-items:flex-start
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">My App</div>
+      <button class="tab active" data-page="workout">Workout</button>
+      <button class="tab" data-page="meals">Meals</button>
+      <button class="tab" data-page="settings">Settings</button>
+    </aside>
+
+    <main class="content">
+      <section id="workout" class="page">
+        <h1 class="title">Today's Workout</h1>
+
+        <div class="card">
+          <div class="row">
+            <span class="pill" id="dayLabel">Day</span>
+            <span class="pill" id="restLabel">Rest: 2:00</span>
+            <span class="pill muted">+5 next time if ALL working sets done</span>
+          </div>
+          <div class="divider"></div>
+
+          <div class="timerBox">
+            <div>
+              <div class="muted small">Rest Timer</div>
+              <div class="timeBig" id="timerDisplay">02:00</div>
+            </div>
+            <div class="row">
+              <button class="btn secondary" id="startRestBtn" type="button">Start</button>
+              <button class="btn secondary" id="pauseRestBtn" type="button" disabled>Pause</button>
+              <button class="btn secondary" id="resetRestBtn" type="button">Reset</button>
+            </div>
+          </div>
+
+          <div class="muted small" style="margin-top:10px;">
+            Tap <b>Demo</b> to open a YouTube how-to. Use dropdown swaps if your equipment is different.
+          </div>
+        </div>
+
+        <div id="workoutContainer"></div>
+
+        <div class="card">
+          <div class="row" style="justify-content:space-between;">
+            <button class="btn primary" id="finishWorkoutBtn" type="button">Finish Workout</button>
+            <button class="btn danger" id="clearTodayChecksBtn" type="button">Clear Today</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="meals" class="page" style="display:none;">
+        <h1 class="title">Meals</h1>
+
+        <div class="card">
+          <div class="row">
+            <span class="pill" id="mealDayLabel">Meals —</span>
+            <span class="pill muted">Auto-saved</span>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="row">
+            <div>
+              <div class="muted small">Calories</div>
+              <input type="number" id="goal_cal" min="0" style="width:160px">
+            </div>
+            <div>
+              <div class="muted small">Protein (g)</div>
+              <input type="number" id="goal_pro" min="0" style="width:160px">
+            </div>
+            <div>
+              <div class="muted small">Carbs (g)</div>
+              <input type="number" id="goal_carbs" min="0" style="width:160px">
+            </div>
+            <div>
+              <div class="muted small">Fat (g)</div>
+              <input type="number" id="goal_fat" min="0" style="width:160px">
+            </div>
+            <button class="btn primary" id="saveMealGoalsBtn" type="button">Save Goals</button>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="totalsGrid">
+            <div class="card" style="margin:0;background:var(--panel2);">
+              <h3 style="margin:0 0 10px 0;">Today Totals</h3>
+              <div id="totalsText" class="small"></div>
+            </div>
+            <div class="card" style="margin:0;background:var(--panel2);">
+              <h3 style="margin:0 0 10px 0;">Goal Status</h3>
+              <div id="goalStatusText" class="small"></div>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div id="mealsContainer"></div>
+
+          <div class="divider"></div>
+          <div class="row">
+            <button class="btn secondary" id="copyYesterdayMealsBtn" type="button">Copy Yesterday</button>
+            <button class="btn danger" id="clearMealsBtn" type="button">Clear Today</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="settings" class="page" style="display:none;">
+        <h1 class="title">Settings</h1>
+
+        <div class="card">
+          <h3 style="margin:0 0 10px 0;">1 Rep Max (lbs)</h3>
+          <div class="row">
+            <div><div class="muted small">Bench</div><input type="number" id="set_bench" min="0"></div>
+            <div><div class="muted small">Squat</div><input type="number" id="set_squat" min="0"></div>
+            <div><div class="muted small">Deadlift</div><input type="number" id="set_deadlift" min="0"></div>
+            <div><div class="muted small">OHP</div><input type="number" id="set_ohp" min="0"></div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="row">
+            <button class="btn primary" id="saveSettingsBtn" type="button">Save</button>
+            <button class="btn danger" id="resetProgressionBtn" type="button">Reset Progression</button>
+            <button class="btn danger" id="resetSwapsBtn" type="button">Reset Swaps</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin:0 0 10px 0;">Progression</h3>
+          <div class="divider"></div>
+          <div id="progStatus" class="row"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Mobile bottom nav -->
+  <nav class="bottomNav">
+    <button class="navBtn active" data-page="workout">Workout</button>
+    <button class="navBtn" data-page="meals">Meals</button>
+    <button class="navBtn" data-page="settings">Settings</button>
+  </nav>
+
+  <div class="toast" id="installToast">
+    <div class="small">
+      <b>Tip:</b> On iPhone tap <b>Share</b> → <b>Add to Home Screen</b> to use it like an app.
+    </div>
+    <button class="btn secondary" id="hideToastBtn" type="button">Hide</button>
+  </div>
+
+<script>
+/* =========================
+   SAFE HELPERS
+========================= */
+const $ = (id) => document.getElementById(id);
+const clone = (obj) => (window.structuredClone ? structuredClone(obj) : JSON.parse(JSON.stringify(obj)));
+const pad2 = (n) => String(n).padStart(2,"0");
+const round5 = (n) => Math.round(n/5)*5;
+const todayStr = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+};
+const yesterdayStr = () => {
+  const d = new Date();
+  d.setDate(d.getDate()-1);
+  return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+};
+function openDemo(query){
+  const q = (query || "").trim();
+  if(!q) return;
+  const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(q + " exercise form")}`;
+  window.open(url, "_blank", "noopener,noreferrer");
+}
+
+/* =========================
+   STORAGE
+========================= */
+const STORAGE_KEY = "myTrainingMealsApp_PHONE_v1";
+const defaults = {
+  maxes: { bench:150, squat:180, deadlift:200, ohp:95 },
+  progression: { bench:0, squat:0, deadlift:0, ohp:0 },
+  checksByDate: {},
+  swapsByWorkout: {},
+  mealsByDate: {}
+};
+let state = loadState();
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return clone(defaults);
+    const parsed = JSON.parse(raw);
+    return {
+      ...clone(defaults),
+      ...parsed,
+      maxes: { ...defaults.maxes, ...(parsed.maxes||{}) },
+      progression: { ...defaults.progression, ...(parsed.progression||{}) },
+      checksByDate: parsed.checksByDate || {},
+      swapsByWorkout: parsed.swapsByWorkout || {},
+      mealsByDate: parsed.mealsByDate || {}
+    };
+  }catch{ return clone(defaults); }
+}
+function saveState(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+/* =========================
+   WORKOUT DATA
+========================= */
+const OPTIONS = {
+  bench_main: [
+    { id:"bb_bench", label:"Barbell Bench Press", lift:"bench", supportsPercent:true },
+    { id:"db_bench", label:"Dumbbell Bench Press", lift:"bench", supportsPercent:false },
+    { id:"machine_chest", label:"Machine Chest Press", lift:"bench", supportsPercent:false },
+    { id:"pushups", label:"Push-ups (weighted if needed)", lift:null, supportsPercent:false }
+  ],
+  ohp_main: [
+    { id:"bb_ohp", label:"Barbell Overhead Press", lift:"ohp", supportsPercent:true },
+    { id:"db_ohp", label:"Dumbbell Shoulder Press", lift:"ohp", supportsPercent:false },
+    { id:"machine_shoulder", label:"Machine Shoulder Press", lift:"ohp", supportsPercent:false },
+    { id:"landmine", label:"Landmine Press", lift:"ohp", supportsPercent:false }
+  ],
+  squat_main: [
+    { id:"bb_squat", label:"Back Squat", lift:"squat", supportsPercent:true },
+    { id:"front_squat", label:"Front Squat", lift:"squat", supportsPercent:false },
+    { id:"goblet", label:"Goblet Squat", lift:"squat", supportsPercent:false },
+    { id:"leg_press", label:"Leg Press", lift:"squat", supportsPercent:false }
+  ],
+  deadlift_main: [
+    { id:"conv_dl", label:"Conventional Deadlift", lift:"deadlift", supportsPercent:true },
+    { id:"trap_dl", label:"Trap Bar Deadlift", lift:"deadlift", supportsPercent:false },
+    { id:"sumo_dl", label:"Sumo Deadlift", lift:"deadlift", supportsPercent:false },
+    { id:"rack_pull", label:"Rack Pull", lift:"deadlift", supportsPercent:false }
+  ],
+  row_acc: [
+    { id:"chest_row", label:"Chest-Supported Row" },
+    { id:"cable_row", label:"Seated Cable Row" },
+    { id:"db_row", label:"1-Arm DB Row" }
+  ],
+  pulldown_acc: [
+    { id:"lat_pd", label:"Lat Pulldown" },
+    { id:"assist_pu", label:"Assisted Pull-ups" },
+    { id:"band_pu", label:"Band Pull-ups" }
+  ],
+  lateral_acc: [
+    { id:"lat_raise", label:"Lateral Raises" },
+    { id:"cable_lat", label:"Cable Lateral Raises" },
+    { id:"machine_lat", label:"Lateral Raise Machine" }
+  ],
+  triceps_acc: [
+    { id:"pressdown", label:"Triceps Pressdown" },
+    { id:"overhead_ext", label:"Overhead Cable Extension" },
+    { id:"dips", label:"Dips (assisted if needed)" }
+  ],
+  split_acc: [
+    { id:"split_squat", label:"Split Squat" },
+    { id:"walking_lunge", label:"Walking Lunges" },
+    { id:"stepup", label:"Step-ups" }
+  ],
+  curl_acc: [
+    { id:"leg_curl", label:"Leg Curl (machine)" },
+    { id:"ham_curl_ball", label:"Stability Ball Ham Curl" },
+    { id:"band_curl", label:"Band Ham Curl" }
+  ],
+  calves_acc: [
+    { id:"calf_stand", label:"Standing Calf Raise" },
+    { id:"calf_seated", label:"Seated Calf Raise" },
+    { id:"smith_calf", label:"Smith Calf Raise" }
+  ],
+  rear_acc: [
+    { id:"facepull", label:"Face Pulls" },
+    { id:"rear_fly", label:"Rear Delt Fly" },
+    { id:"band_pullapart", label:"Band Pull-Aparts" }
+  ],
+  biceps_acc: [
+    { id:"db_curl", label:"DB Curls" },
+    { id:"cable_curl", label:"Cable Curls" },
+    { id:"hammer", label:"Hammer Curls" }
+  ],
+  hiphinge_acc: [
+    { id:"rdl", label:"Romanian Deadlift (RDL)" },
+    { id:"back_ext", label:"Back Extensions" },
+    { id:"hip_thrust", label:"Hip Thrust" }
+  ],
+  core_acc: [
+    { id:"plank", label:"Plank" },
+    { id:"cable_crunch", label:"Cable Crunch" },
+    { id:"side_plank", label:"Side Plank" }
+  ]
+};
+function findOption(optionsKey, optionId){
+  const opts = OPTIONS[optionsKey] || [];
+  return opts.find(o=>o.id===optionId) || opts[0] || null;
+}
+function getSwap(workoutKey, slotId, defaultOptionId){
+  if(!state.swapsByWorkout[workoutKey]) state.swapsByWorkout[workoutKey] = {};
+  return state.swapsByWorkout[workoutKey][slotId] || defaultOptionId;
+}
+function setSwap(workoutKey, slotId, optionId){
+  if(!state.swapsByWorkout[workoutKey]) state.swapsByWorkout[workoutKey] = {};
+  state.swapsByWorkout[workoutKey][slotId] = optionId;
+  saveState();
+}
+function getWorkoutKey(){
+  const d = new Date().getDay();
+  if(d === 1) return "upper1";
+  if(d === 2) return "lower1";
+  if(d === 4) return "upper2";
+  if(d === 5) return "lower2";
+  return "rest";
+}
+function getWorkoutPlan(key){
+  if(key === "upper1") return {
+    label: "Monday — Upper (Bench focus)",
+    main: [
+      { slotId:"m1_bench", title:"Bench Press", optionsKey:"bench_main", defaultOption:"bb_bench", work:{ pct:0.75, sets:4, reps:5 } },
+      { slotId:"m2_ohp", title:"Overhead Press", optionsKey:"ohp_main", defaultOption:"bb_ohp", work:{ pct:0.65, sets:3, reps:8 } }
+    ],
+    accessories: [
+      { slotId:"a1_row", title:"Row", optionsKey:"row_acc", defaultOption:"chest_row", sets:3, reps:"8–12" },
+      { slotId:"a2_pull", title:"Vertical Pull", optionsKey:"pulldown_acc", defaultOption:"lat_pd", sets:3, reps:"8–12" },
+      { slotId:"a3_lat", title:"Lateral Delts", optionsKey:"lateral_acc", defaultOption:"lat_raise", sets:3, reps:"12–20" },
+      { slotId:"a4_tri", title:"Triceps", optionsKey:"triceps_acc", defaultOption:"pressdown", sets:3, reps:"10–15" }
+    ]
+  };
+  if(key === "lower1") return {
+    label: "Tuesday — Lower (Squat focus)",
+    main: [
+      { slotId:"m1_squat", title:"Squat", optionsKey:"squat_main", defaultOption:"bb_squat", work:{ pct:0.75, sets:4, reps:5 } },
+      { slotId:"m2_dl_light", title:"Deadlift (Light)", optionsKey:"deadlift_main", defaultOption:"conv_dl", work:{ pct:0.65, sets:3, reps:5 } }
+    ],
+    accessories: [
+      { slotId:"a1_split", title:"Single-Leg", optionsKey:"split_acc", defaultOption:"split_squat", sets:3, reps:"8–12 (each)" },
+      { slotId:"a2_curl", title:"Hamstrings", optionsKey:"curl_acc", defaultOption:"leg_curl", sets:3, reps:"10–15" },
+      { slotId:"a3_calves", title:"Calves", optionsKey:"calves_acc", defaultOption:"calf_stand", sets:3, reps:"10–15" },
+      { slotId:"a4_core", title:"Core", optionsKey:"core_acc", defaultOption:"plank", sets:3, reps:"30–60 sec" }
+    ]
+  };
+  if(key === "upper2") return {
+    label: "Thursday — Upper (OHP focus)",
+    main: [
+      { slotId:"m1_ohp_heavy", title:"Overhead Press", optionsKey:"ohp_main", defaultOption:"bb_ohp", work:{ pct:0.75, sets:4, reps:5 } },
+      { slotId:"m2_bench_vol", title:"Bench (Volume)", optionsKey:"bench_main", defaultOption:"bb_bench", work:{ pct:0.70, sets:4, reps:6 } }
+    ],
+    accessories: [
+      { slotId:"a1_pull", title:"Vertical Pull", optionsKey:"pulldown_acc", defaultOption:"assist_pu", sets:3, reps:"8–12" },
+      { slotId:"a2_row", title:"Row", optionsKey:"row_acc", defaultOption:"cable_row", sets:3, reps:"8–12" },
+      { slotId:"a3_rear", title:"Rear Delts", optionsKey:"rear_acc", defaultOption:"facepull", sets:3, reps:"12–20" },
+      { slotId:"a4_bi", title:"Biceps", optionsKey:"biceps_acc", defaultOption:"db_curl", sets:3, reps:"10–15" }
+    ]
+  };
+  if(key === "lower2") return {
+    label: "Friday — Lower (Deadlift focus)",
+    main: [
+      { slotId:"m1_dl_heavy", title:"Deadlift", optionsKey:"deadlift_main", defaultOption:"conv_dl", work:{ pct:0.80, sets:3, reps:4 } },
+      { slotId:"m2_squat_light", title:"Squat (Light)", optionsKey:"squat_main", defaultOption:"bb_squat", work:{ pct:0.65, sets:3, reps:6 } }
+    ],
+    accessories: [
+      { slotId:"a1_hinge", title:"Hip Hinge / Glutes", optionsKey:"hiphinge_acc", defaultOption:"hip_thrust", sets:3, reps:"8–12" },
+      { slotId:"a2_curl", title:"Hamstrings", optionsKey:"curl_acc", defaultOption:"leg_curl", sets:3, reps:"10–15" },
+      { slotId:"a3_calves", title:"Calves", optionsKey:"calves_acc", defaultOption:"calf_seated", sets:3, reps:"10–15" },
+      { slotId:"a4_core", title:"Core", optionsKey:"core_acc", defaultOption:"side_plank", sets:3, reps:"30–60 sec" }
+    ]
+  };
+  return { label:"Rest Day", main:[], accessories:[] };
+}
+function warmupSets(oneRM){
+  return [
+    { pct:0.40, reps:5 },
+    { pct:0.60, reps:3 },
+    { pct:0.70, reps:1 }
+  ].map(s => ({...s, weight: round5(oneRM * s.pct)}));
+}
+function getLiftBase(lift){ return (state.maxes[lift] + state.progression[lift]); }
+function getWorkWeight(lift, pct){ return round5(getLiftBase(lift) * pct); }
+
+/* checks */
+function getChecksForToday(){
+  const d = todayStr();
+  if(!state.checksByDate[d]) state.checksByDate[d] = {};
+  return state.checksByDate[d];
+}
+function setCheck(id, val){ const c = getChecksForToday(); c[id] = val; saveState(); }
+function isChecked(id){ const c = getChecksForToday(); return !!c[id]; }
+function setUsed(id, val){ const c = getChecksForToday(); c[id] = val; saveState(); }
+function getUsed(id){ const c = getChecksForToday(); return c[id] ?? ""; }
+function clearTodayChecks(){ state.checksByDate[todayStr()] = {}; saveState(); }
+
+function renderWorkout(){
+  const key = getWorkoutKey();
+  const plan = getWorkoutPlan(key);
+  $("dayLabel").textContent = plan.label;
+  const container = $("workoutContainer");
+  container.innerHTML = "";
+
+  if(key === "rest"){
+    container.innerHTML = `<div class="card"><h2 style="margin:0;">Rest Day</h2><div class="muted">No workout scheduled.</div></div>`;
+    return;
+  }
+
+  plan.main.forEach(slot=>{
+    const swapId = getSwap(key, slot.slotId, slot.defaultOption);
+    const chosen = findOption(slot.optionsKey, swapId);
+    const supportsPercent = !!(chosen && chosen.supportsPercent && chosen.lift);
+    let workText="", workWeight=null;
+
+    if(supportsPercent){
+      workWeight = getWorkWeight(chosen.lift, slot.work.pct);
+      workText = `Working: ${slot.work.sets}×${slot.work.reps} — <strong>${workWeight} lbs</strong> (${Math.round(slot.work.pct*100)}%)`;
+    } else {
+      workText = `Working: ${slot.work.sets}×${slot.work.reps} — <span class="warn"><strong>Choose a challenging weight</strong></span>`;
+    }
+
+    const ex = document.createElement("div");
+    ex.className = "card";
+    ex.innerHTML = `
+      <div class="exerciseHead">
+        <div class="exerciseHeadLeft">
+          <div class="row" style="justify-content:space-between;align-items:center;">
+            <h2 style="margin:0;">${slot.title}</h2>
+            <button class="btn secondary" type="button" data-demo="${chosen ? chosen.label : slot.title}">Demo</button>
+          </div>
+          <div class="muted small" style="margin-top:6px;">${workText}</div>
+        </div>
+        <div class="selectWrap">
+          <label>Equipment swap</label>
+          <select>
+            ${(OPTIONS[slot.optionsKey]||[]).map(o=>`<option value="${o.id}" ${o.id===swapId?'selected':''}>${o.label}</option>`).join("")}
+          </select>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="exercise">
+        <h3 style="margin:0 0 8px 0;">Warmups</h3>
+        <div id="warm_${slot.slotId}"></div>
+      </div>
+
+      <div class="exercise">
+        <h3 style="margin:0 0 8px 0;">Working Sets</h3>
+        <div id="work_${slot.slotId}"></div>
+      </div>
+    `;
+    container.appendChild(ex);
+
+    ex.querySelector("[data-demo]").addEventListener("click", (e)=>openDemo(e.target.dataset.demo));
+    ex.querySelector("select").addEventListener("change",(e)=>{ setSwap(key, slot.slotId, e.target.value); renderWorkout(); });
+
+    const warmWrap = ex.querySelector(`#warm_${slot.slotId}`);
+    if(supportsPercent){
+      const oneRM = getLiftBase(chosen.lift);
+      warmupSets(oneRM).forEach((s,j)=>{
+        const id = `chk_${slot.slotId}_warm_${j}`;
+        const line = document.createElement("div");
+        line.className="setline";
+        line.innerHTML = `
+          <div class="setleft">
+            <span class="pill">${Math.round(s.pct*100)}%</span>
+            <span><strong>${s.weight} lbs</strong> × ${s.reps}</span>
+            <span class="muted small">(warmup)</span>
+          </div>
+          <label class="small muted"><input type="checkbox" id="${id}"> done</label>
+        `;
+        warmWrap.appendChild(line);
+        const cb=line.querySelector(`#${id}`);
+        cb.checked=isChecked(id);
+        cb.addEventListener("change",()=>setCheck(id,cb.checked));
+      });
+    } else {
+      warmWrap.innerHTML = `<div class="setline"><div class="setleft"><span class="pill">Warmup</span><span><strong>2–3 lighter sets</strong></span></div></div>`;
+    }
+
+    const workWrap = ex.querySelector(`#work_${slot.slotId}`);
+    for(let s=1;s<=slot.work.sets;s++){
+      const doneId=`chk_${slot.slotId}_work_${s}`;
+      const usedKey=`used_${slot.slotId}_work_${s}`;
+      const rightText = supportsPercent ? `<strong>${workWeight} lbs</strong> × ${slot.work.reps}` : `<strong>Pick weight</strong> × ${slot.work.reps}`;
+      const line=document.createElement("div");
+      line.className="setline";
+      line.innerHTML=`
+        <div class="setleft"><span class="pill">Set ${s}</span><span>${rightText}</span></div>
+        <div class="row" style="gap:10px;">
+          <input type="number" style="width:140px" placeholder="used (opt)" id="${usedKey}">
+          <label class="small"><input type="checkbox" id="${doneId}"> done</label>
+        </div>
+      `;
+      workWrap.appendChild(line);
+
+      const cb=line.querySelector(`#${doneId}`);
+      cb.checked=isChecked(doneId);
+      cb.addEventListener("change",()=>setCheck(doneId,cb.checked));
+
+      const usedInput=line.querySelector(`#${usedKey}`);
+      usedInput.value=getUsed(usedKey);
+      usedInput.addEventListener("input",()=>setUsed(usedKey, usedInput.value==="" ? "" : Number(usedInput.value)));
+    }
+  });
+
+  const acc=document.createElement("div");
+  acc.className="card";
+  acc.innerHTML=`<h2 style="margin:0 0 4px 0;">Accessories</h2><div class="divider"></div><div id="accWrap"></div>`;
+  container.appendChild(acc);
+
+  const accWrap=acc.querySelector("#accWrap");
+  plan.accessories.forEach(a=>{
+    const swapId=getSwap(key,a.slotId,a.defaultOption);
+    const chosen=findOption(a.optionsKey,swapId);
+    const doneId=`chk_${a.slotId}_acc_done`;
+
+    const block=document.createElement("div");
+    block.className="setline";
+    block.innerHTML=`
+      <div class="setleft" style="flex:1;">
+        <span class="pill">Accessory</span>
+        <span><strong>${a.title}:</strong> ${chosen ? chosen.label : ""} — ${a.sets}×${a.reps}</span>
+      </div>
+      <div class="row" style="gap:10px;">
+        <button class="btn secondary" type="button" data-demo="${chosen ? chosen.label : a.title}">Demo</button>
+        <select>
+          ${(OPTIONS[a.optionsKey]||[]).map(o=>`<option value="${o.id}" ${o.id===swapId?'selected':''}>${o.label}</option>`).join("")}
+        </select>
+        <label class="small"><input type="checkbox" id="${doneId}"> done</label>
+      </div>
+    `;
+    accWrap.appendChild(block);
+    block.querySelector("button[data-demo]").addEventListener("click",(e)=>openDemo(e.target.dataset.demo));
+    block.querySelector("select").addEventListener("change",(e)=>{ setSwap(key,a.slotId,e.target.value); renderWorkout(); });
+
+    const cb=block.querySelector(`#${doneId}`);
+    cb.checked=isChecked(doneId);
+    cb.addEventListener("change",()=>setCheck(doneId,cb.checked));
+  });
+}
+
+function allWorkingSetsCompleted(){
+  const key=getWorkoutKey();
+  if(key==="rest") return false;
+  const plan=getWorkoutPlan(key);
+  return plan.main.every(slot=>{
+    for(let s=1;s<=slot.work.sets;s++){
+      if(!isChecked(`chk_${slot.slotId}_work_${s}`)) return false;
+    }
+    return true;
+  });
+}
+
+/* =========================
+   MEALS (same as desktop version)
+========================= */
+const FOOD_DB = {
+  chicken:{name:"Chicken breast (6 oz)",cal:280,p:50,c:0,f:6},
+  turkey:{name:"Turkey (6 oz)",cal:260,p:48,c:0,f:6},
+  lean_beef:{name:"Lean beef (6 oz)",cal:340,p:44,c:0,f:16},
+  tuna:{name:"Tuna pouch",cal:110,p:25,c:0,f:1},
+  eggs:{name:"Eggs (3)",cal:210,p:18,c:1,f:15},
+  greek:{name:"Greek yogurt (1 cup)",cal:170,p:20,c:10,f:4},
+  whey:{name:"Protein shake (1 scoop)",cal:120,p:25,c:3,f:2},
+  rice:{name:"Rice (1 cup cooked)",cal:205,p:4,c:45,f:0},
+  potatoes:{name:"Potatoes (300g)",cal:230,p:6,c:53,f:0},
+  oats:{name:"Oats (1/2 cup dry)",cal:150,p:5,c:27,f:3},
+  bread:{name:"Bread (2 slices)",cal:160,p:6,c:28,f:2},
+  pasta:{name:"Pasta (1.5 cups cooked)",cal:300,p:10,c:60,f:2},
+  fruit:{name:"Fruit (banana/apple)",cal:100,p:1,c:26,f:0},
+  olive:{name:"Olive oil (1 tbsp)",cal:120,p:0,c:0,f:14},
+  pb:{name:"Peanut butter (2 tbsp)",cal:190,p:8,c:7,f:16},
+  nuts:{name:"Mixed nuts (1 oz)",cal:170,p:6,c:6,f:15},
+  avocado:{name:"Avocado (1/2)",cal:160,p:2,c:9,f:15},
+  veg:{name:"Veggies (2 cups)",cal:80,p:4,c:16,f:0}
+};
+const MEAL_TEMPLATES = {
+  breakfast:[
+    {id:"b1",name:"Eggs + Toast + Fruit",items:["eggs","bread","fruit"]},
+    {id:"b2",name:"Oats + Whey + PB",items:["oats","whey","pb"]},
+    {id:"b3",name:"Greek Yogurt + Fruit + Nuts",items:["greek","fruit","nuts"]}
+  ],
+  lunch:[
+    {id:"l1",name:"Chicken + Rice + Veg",items:["chicken","rice","veg"]},
+    {id:"l2",name:"Turkey + Potatoes + Veg",items:["turkey","potatoes","veg"]},
+    {id:"l3",name:"Tuna + Bread + Fruit",items:["tuna","bread","fruit"]}
+  ],
+  dinner:[
+    {id:"d1",name:"Lean Beef + Rice + Veg",items:["lean_beef","rice","veg"]},
+    {id:"d2",name:"Chicken + Pasta + Veg",items:["chicken","pasta","veg"]},
+    {id:"d3",name:"Turkey + Potatoes + Veg",items:["turkey","potatoes","veg"]}
+  ],
+  snacks:[
+    {id:"s1",name:"Whey + Fruit",items:["whey","fruit"]},
+    {id:"s2",name:"Greek Yogurt + PB",items:["greek","pb"]},
+    {id:"s3",name:"Nuts + Fruit",items:["nuts","fruit"]}
+  ]
+};
+const SWAP_POOLS = {
+  protein:["chicken","turkey","lean_beef","tuna","eggs","greek","whey"],
+  carbs:["rice","potatoes","oats","bread","pasta","fruit"],
+  fats:["olive","pb","nuts","avocado"],
+  veg:["veg"]
+};
+function guessCategory(foodKey){
+  if(SWAP_POOLS.protein.includes(foodKey)) return "protein";
+  if(SWAP_POOLS.carbs.includes(foodKey)) return "carbs";
+  if(SWAP_POOLS.fats.includes(foodKey)) return "fats";
+  if(foodKey==="veg") return "veg";
+  return "carbs";
+}
+function ensureMeals(date){
+  if(!state.mealsByDate[date]){
+    state.mealsByDate[date]={
+      goals:{cal:2600,pro:170,carbs:300,fat:70},
+      meals:{
+        breakfast:{templateId:"b2",items:clone(MEAL_TEMPLATES.breakfast[1].items)},
+        lunch:{templateId:"l1",items:clone(MEAL_TEMPLATES.lunch[0].items)},
+        dinner:{templateId:"d1",items:clone(MEAL_TEMPLATES.dinner[0].items)},
+        snacks:{templateId:"s1",items:clone(MEAL_TEMPLATES.snacks[0].items)}
+      }
+    };
+  }
+}
+function foodTotalsForItems(items){
+  return items.reduce((acc,k)=>{
+    const f=FOOD_DB[k]; if(!f) return acc;
+    acc.cal+=f.cal; acc.p+=f.p; acc.c+=f.c; acc.f+=f.f; return acc;
+  },{cal:0,p:0,c:0,f:0});
+}
+function dayTotals(date){
+  ensureMeals(date);
+  const m=state.mealsByDate[date].meals;
+  const all=[...m.breakfast.items,...m.lunch.items,...m.dinner.items,...m.snacks.items];
+  return foodTotalsForItems(all);
+}
+function renderMeals(){
+  const d=todayStr();
+  ensureMeals(d);
+  $("mealDayLabel").textContent=`Meals — ${d}`;
+  const goals=state.mealsByDate[d].goals;
+  $("goal_cal").value=goals.cal;
+  $("goal_pro").value=goals.pro;
+  $("goal_carbs").value=goals.carbs;
+  $("goal_fat").value=goals.fat;
+
+  const container=$("mealsContainer");
+  container.innerHTML="";
+
+  ["breakfast","lunch","dinner","snacks"].forEach(mealKey=>{
+    const meal=state.mealsByDate[d].meals[mealKey];
+    const templates=MEAL_TEMPLATES[mealKey];
+    const totals=foodTotalsForItems(meal.items);
+
+    const block=document.createElement("div");
+    block.className="card";
+    block.style.background="var(--panel2)";
+    block.style.margin="0 0 12px 0";
+
+    const itemsHtml = meal.items.map((foodKey,idx)=>{
+      const cat=guessCategory(foodKey);
+      const pool=SWAP_POOLS[cat] || Object.keys(FOOD_DB);
+      const f=FOOD_DB[foodKey];
+      return `
+        <div class="setline">
+          <div class="setleft">
+            <span class="pill">${cat}</span>
+            <span><strong>${f.name}</strong></span>
+            <span class="muted small">${f.cal} cal • P${f.p} C${f.c} F${f.f}</span>
+          </div>
+          <select data-swap="${mealKey}" data-idx="${idx}">
+            ${pool.map(k=>`<option value="${k}" ${k===foodKey?'selected':''}>${FOOD_DB[k].name}</option>`).join("")}
+          </select>
+        </div>
+      `;
+    }).join("");
+
+    block.innerHTML=`
+      <div class="row" style="justify-content:space-between;align-items:center;">
+        <h3 style="margin:0;text-transform:capitalize;">${mealKey}</h3>
+        <div class="row">
+          <span class="pill">${totals.cal} cal</span>
+          <span class="pill">P ${totals.p}g</span>
+          <span class="pill">C ${totals.c}g</span>
+          <span class="pill">F ${totals.f}g</span>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div style="min-width:280px;">
+        <div class="muted small">Preset meal</div>
+        <select data-template="${mealKey}">
+          ${templates.map(t=>`<option value="${t.id}" ${t.id===meal.templateId?'selected':''}>${t.name}</option>`).join("")}
+        </select>
+      </div>
+      <div style="margin-top:10px;">${itemsHtml}</div>
+    `;
+    container.appendChild(block);
+  });
+
+  container.querySelectorAll("select[data-template]").forEach(sel=>{
+    sel.addEventListener("change",(e)=>{
+      const mealKey=e.target.dataset.template;
+      const newId=e.target.value;
+      const t=MEAL_TEMPLATES[mealKey].find(x=>x.id===newId);
+      if(!t) return;
+      state.mealsByDate[d].meals[mealKey]={templateId:newId,items:clone(t.items)};
+      saveState(); renderMeals();
+    });
+  });
+  container.querySelectorAll("select[data-swap]").forEach(sel=>{
+    sel.addEventListener("change",(e)=>{
+      const mealKey=e.target.dataset.swap;
+      const idx=Number(e.target.dataset.idx);
+      state.mealsByDate[d].meals[mealKey].items[idx]=e.target.value;
+      saveState(); renderMeals();
+    });
+  });
+
+  const totals=dayTotals(d);
+  $("totalsText").innerHTML = `Calories: <b>${totals.cal}</b><br>Protein: <b>${totals.p}g</b><br>Carbs: <b>${totals.c}g</b><br>Fat: <b>${totals.f}g</b>`;
+
+  const diffCal = totals.cal - goals.cal;
+  const diffP = totals.p - goals.pro;
+  const diffC = totals.c - goals.carbs;
+  const diffF = totals.f - goals.fat;
+  function diffLine(name,diff,unit){
+    const tol = (name==="Calories") ? 150 : 10;
+    const cls = Math.abs(diff) <= tol ? "good" : (diff < 0 ? "warn" : "bad");
+    const sign = diff>=0?"+":"";
+    return `<span class="${cls}">${name}: ${sign}${diff}${unit}</span>`;
+  }
+  $("goalStatusText").innerHTML = `
+    ${diffLine("Calories",diffCal," cal")}<br>
+    ${diffLine("Protein",diffP,"g")}<br>
+    ${diffLine("Carbs",diffC,"g")}<br>
+    ${diffLine("Fat",diffF,"g")}
+    <div class="muted small" style="margin-top:8px;">Green = close. Yellow = under. Red = over.</div>
+  `;
+}
+
+/* =========================
+   TIMER
+========================= */
+let restSecondsDefault = 120;
+let restSecondsLeft = restSecondsDefault;
+let restInterval = null;
+function renderTimer(){
+  const mm=Math.floor(restSecondsLeft/60), ss=restSecondsLeft%60;
+  $("timerDisplay").textContent=`${pad2(mm)}:${pad2(ss)}`;
+}
+function startTimer(){
+  if(restInterval) return;
+  $("pauseRestBtn").disabled=false;
+  restInterval=setInterval(()=>{
+    restSecondsLeft--;
+    if(restSecondsLeft<=0){
+      restSecondsLeft=0; stopTimer(); renderTimer(); alert("Rest done.");
+      return;
+    }
+    renderTimer();
+  },1000);
+}
+function stopTimer(){
+  clearInterval(restInterval); restInterval=null;
+  $("pauseRestBtn").disabled=true;
+}
+function resetTimer(){
+  stopTimer(); restSecondsLeft=restSecondsDefault; renderTimer();
+}
+
+/* =========================
+   SETTINGS
+========================= */
+function loadSettingsToUI(){
+  $("set_bench").value=state.maxes.bench;
+  $("set_squat").value=state.maxes.squat;
+  $("set_deadlift").value=state.maxes.deadlift;
+  $("set_ohp").value=state.maxes.ohp;
+}
+function renderProgressStatus(){
+  $("progStatus").innerHTML="";
+  [["Bench",state.progression.bench],["Squat",state.progression.squat],["Deadlift",state.progression.deadlift],["OHP",state.progression.ohp]]
+    .forEach(([n,v])=>{
+      const el=document.createElement("span");
+      el.className="pill";
+      el.innerHTML=`${n}: <span style="color:#7CFC98;font-weight:900">+${v}</span>`;
+      $("progStatus").appendChild(el);
+    });
+}
+
+/* =========================
+   NAV + INIT
+========================= */
+function showPage(target){
+  document.querySelectorAll(".page").forEach(p=>p.style.display="none");
+  $(target).style.display="block";
+
+  // desktop tabs
+  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active", b.dataset.page===target));
+  // mobile nav
+  document.querySelectorAll(".navBtn").forEach(b=>b.classList.toggle("active", b.dataset.page===target));
+
+  if(target==="meals") renderMeals();
+}
+
+document.addEventListener("DOMContentLoaded", ()=>{
+  // desktop tabs
+  document.querySelectorAll(".tab").forEach(btn=>{
+    btn.addEventListener("click", ()=>showPage(btn.dataset.page));
+  });
+  // mobile nav
+  document.querySelectorAll(".navBtn").forEach(btn=>{
+    btn.addEventListener("click", ()=>showPage(btn.dataset.page));
+  });
+
+  $("finishWorkoutBtn").addEventListener("click", ()=>{
+    const key=getWorkoutKey();
+    if(key==="rest") return;
+    const plan=getWorkoutPlan(key);
+    const success = plan.main.every(slot=>{
+      for(let s=1;s<=slot.work.sets;s++){
+        if(!isChecked(`chk_${slot.slotId}_work_${s}`)) return false;
+      }
+      return true;
+    });
+    if(success){
+      plan.main.forEach(slot=>{
+        const swapId=getSwap(key,slot.slotId,slot.defaultOption);
+        const chosen=findOption(slot.optionsKey,swapId);
+        if(chosen && chosen.lift) state.progression[chosen.lift]+=5;
+      });
+      saveState();
+      alert("Saved ✅ ALL working sets done — +5 next time.");
+    } else {
+      saveState();
+      alert("Saved ✅ Not all working sets done — weights stay the same.");
+    }
+    renderProgressStatus();
+  });
+
+  $("clearTodayChecksBtn").addEventListener("click", ()=>{ clearTodayChecks(); renderWorkout(); });
+
+  $("startRestBtn").addEventListener("click", startTimer);
+  $("pauseRestBtn").addEventListener("click", stopTimer);
+  $("resetRestBtn").addEventListener("click", resetTimer);
+
+  $("saveMealGoalsBtn").addEventListener("click", ()=>{
+    const d=todayStr(); ensureMeals(d);
+    state.mealsByDate[d].goals={
+      cal:Number($("goal_cal").value||0),
+      pro:Number($("goal_pro").value||0),
+      carbs:Number($("goal_carbs").value||0),
+      fat:Number($("goal_fat").value||0),
+    };
+    saveState(); renderMeals(); alert("Goals saved ✅");
+  });
+
+  $("copyYesterdayMealsBtn").addEventListener("click", ()=>{
+    const y=yesterdayStr(), t=todayStr();
+    ensureMeals(y); ensureMeals(t);
+    state.mealsByDate[t].meals=clone(state.mealsByDate[y].meals);
+    saveState(); renderMeals();
+  });
+  $("clearMealsBtn").addEventListener("click", ()=>{
+    const t=todayStr(); ensureMeals(t);
+    state.mealsByDate[t].meals={
+      breakfast:{templateId:"b2",items:clone(MEAL_TEMPLATES.breakfast[1].items)},
+      lunch:{templateId:"l1",items:clone(MEAL_TEMPLATES.lunch[0].items)},
+      dinner:{templateId:"d1",items:clone(MEAL_TEMPLATES.dinner[0].items)},
+      snacks:{templateId:"s1",items:clone(MEAL_TEMPLATES.snacks[0].items)}
+    };
+    saveState(); renderMeals();
+  });
+
+  $("saveSettingsBtn").addEventListener("click", ()=>{
+    state.maxes.bench=Number($("set_bench").value||0);
+    state.maxes.squat=Number($("set_squat").value||0);
+    state.maxes.deadlift=Number($("set_deadlift").value||0);
+    state.maxes.ohp=Number($("set_ohp").value||0);
+    saveState(); renderWorkout(); alert("Saved ✅ 1RM updated.");
+  });
+
+  $("resetProgressionBtn").addEventListener("click", ()=>{
+    state.progression={bench:0,squat:0,deadlift:0,ohp:0};
+    saveState(); renderWorkout(); renderProgressStatus();
+  });
+  $("resetSwapsBtn").addEventListener("click", ()=>{
+    state.swapsByWorkout={}; saveState(); renderWorkout();
+  });
+
+  // init
+  $("restLabel").textContent="Rest: 2:00";
+  renderTimer();
+  renderWorkout();
+  loadSettingsToUI();
+  renderProgressStatus();
+  showPage("workout");
+
+  // tiny iPhone tip once
+  const seen = localStorage.getItem("seenInstallTip");
+  if(!seen){
+    $("installToast").style.display="flex";
+    $("hideToastBtn").addEventListener("click", ()=>{
+      $("installToast").style.display="none";
+      localStorage.setItem("seenInstallTip","1");
+    });
+  }
+
+  // register service worker
+  if("serviceWorker" in navigator){
+    navigator.serviceWorker.register("./sw.js").catch(()=>{});
+  }
+});
+</script>
+</body>
+</html>
